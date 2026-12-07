@@ -2230,22 +2230,6 @@
     }
     .form-row-two > * { min-width: 0; }
 
-    /* Shared progress link: read-only snapshot over the top of the app */
-    .shared-progress-view {
-      position: fixed; inset: 0; z-index: 150;
-      overflow-y: auto; background: var(--bg);
-      padding: 2em 1em;
-    }
-    body.shared-progress-open { overflow: hidden; }
-    .shared-progress-inner { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 1em; }
-    .shared-progress-header h2 { margin: 0 0 0.25em; font-family: var(--font-display); }
-    .shared-progress-header p, .shared-progress-date { color: var(--text-muted); font-size: 0.85em; margin: 0 0 0.75em; }
-    .shared-progress-systems { display: flex; flex-direction: column; gap: 0.9em; }
-    .shared-progress-system-head { display: flex; justify-content: space-between; margin-bottom: 0.3em; font-weight: 600; }
-    .shared-progress-system-pct { color: var(--accent); }
-    .shared-progress-system-meta { font-size: 0.8em; color: var(--text-muted); margin-top: 0.3em; }
-    .shared-progress-actions { display: flex; justify-content: center; padding: 0.5em 0 1em; }
-
     .share-text-area {
       font-family: monospace;
       font-size: 0.82em;
@@ -2509,7 +2493,6 @@
   import { renderQuartermaster, pileCount, pileWorth, rectitudePct } from './js/quartermaster.js';
   import { openTipsModal, refreshTipsBadge } from './js/tips.js';
   import { checkGamification } from './js/badges.js';
-  import { initSharedProgressLinks } from './js/share.js';
 
   // --- Boot ---
   loadData();
@@ -2977,8 +2960,6 @@
   // --- Initial render ---
   renderDashboard();
 
-  // A shared progress link (#progress=…) opens as a read-only overlay.
-  initSharedProgressLinks();
 </script>
 
 </body>
