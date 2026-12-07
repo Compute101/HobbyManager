@@ -4,6 +4,7 @@ import { appData, globalStats, listStats, saveData, GAME_SYSTEMS, modelThreshold
 import { progressBar, toast, daysUntil, formatDate, localDateStr } from './ui.js';
 import { renderCompositionPie, renderCompletionPie, renderBurndown, renderStageBar, renderListCompletionPie, pieModeToggleHtml, wirePieModeToggle, renderPileBurndown, pileBurndownStats, burndownWindowToggleHtml, wireBurndownWindowToggle, burndownWindowLabel } from './charts.js';
 import { showModal, closeModal, createDateInput, getDateValue } from './ui.js';
+import { shareProgressLink } from './share.js';
 import { renderBountySection, wireBountySection, renderHallOfFameSection, renderBadgesSection } from './badges.js';
 
 export function renderDashboard() {
@@ -28,7 +29,10 @@ export function renderDashboard() {
 
       <!-- Overall summary -->
       <div class="dash-card dash-summary">
-        <h3>Overall Progress</h3>
+        <div class="pile-card-header">
+          <h3>Overall Progress</h3>
+          ${stats.total ? `<button class="btn btn-sm" id="shareProgressLinkBtn" title="Copy a link that shows this progress to anyone you send it to">🔗 Share link</button>` : ''}
+        </div>
         ${progressBar(stats.pct)}
         <div class="dash-pct">${stats.pct}%</div>
         <div class="dash-pts">${stats.donePts} / ${stats.totalPts} hobby points</div>
@@ -125,6 +129,9 @@ export function renderDashboard() {
   container.querySelectorAll('[data-burndown-list]').forEach(btn => {
     btn.addEventListener('click', () => showListBurndown(btn.dataset.burndownList));
   });
+
+  // Overall Progress share link
+  document.getElementById('shareProgressLinkBtn')?.addEventListener('click', shareProgressLink);
 
   // Pile of Potential share button
   document.getElementById('sharePileBtn')?.addEventListener('click', sharePileOfPotential);
