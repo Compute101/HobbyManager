@@ -5,7 +5,7 @@
 // clipboard, and fall back to a copyable text box if even that fails.
 
 import { appData, globalStats, getActiveModels, modelPoints, modelThresholdBreakdown, resolveGameSystemId, GAME_SYSTEMS } from './data.js';
-import { toast, showModal, closeModal, formatDate, localDateStr } from './ui.js';
+import { toast, showModal, closeModal, formatDate, today } from './ui.js';
 
 const MAX_SYSTEMS = 12;
 
@@ -47,7 +47,7 @@ export function buildProgressShareText() {
   const minutes = (appData.sessions || []).reduce((a, s) => a + (s.duration || 0), 0);
   const systems = systemBreakdown();
   const title = '⚔️ My Hobby Progress';
-  const date = formatDate(localDateStr(), { day: 'numeric', month: 'short', year: 'numeric' });
+  const date = formatDate(today(), { day: 'numeric', month: 'short', year: 'numeric' });
 
   const systemLines = systems.length > 1 || (systems.length === 1 && systems[0].label !== 'Unassigned')
     ? [
