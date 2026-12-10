@@ -367,9 +367,17 @@ function unmothballModel(modelId) {
 
 function qtyLabel(model) {
   const hasCrew = (model.stages || appData.config.stages).some(s => s.group === 'crew');
+  return hasCrew ? `Qty: ${model.quantity} · Crew: ${model.crewQuantity || 0}` : `Qty: ${model.quantity}`;
+}
+
+// Card line showing what the unit is worth — its share of a box (with the
+// box's name) or the price it was bought at individually.
+function worthLine(model) {
   const box = model.boxId && appData.boxes?.[model.boxId];
-  const boxTag = box ? ` <span class="box-badge" title="Part of the ${esc(box.name)} box">📦 ${esc(box.name)}</span>` : '';
-  return (hasCrew ? `Qty: ${model.quantity} · Crew: ${model.crewQuantity || 0}` : `Qty: ${model.quantity}`) + boxTag;
+  if (!box && model.worth == null) return '';
+  const worth = model.worth != null ? `£${Number(model.worth).toFixed(2)}` : '';
+  const boxTag = box ? `<span class="box-badge" title="Share of the £${(box.price || 0).toFixed(2)} ${esc(box.name)} box, split by hobby points">📦 ${esc(box.name)}</span>` : '';
+  return `<div class="model-card-worth">${[worth, boxTag].filter(Boolean).join(' · ')}</div>`;
 }
 
 function modelCard(model) {
@@ -384,6 +392,7 @@ function modelCard(model) {
           <div>
             <div class="model-card-name">${model.name}</div>
             <div class="model-card-qty">${qtyLabel(model)}</div>
+            ${worthLine(model)}
           </div>
         </div>
         ${progressBar(pts.pct)}
@@ -403,6 +412,7 @@ function modelCard(model) {
         <div>
           <div class="model-card-name">${model.name}</div>
           <div class="model-card-qty">${qtyLabel(model)}</div>
+          ${worthLine(model)}
         </div>
         ${mothballed ? '<span class="mothball-badge">🧊 Mothballed</span>' : badge}
       </div>
