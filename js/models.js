@@ -1053,6 +1053,9 @@ export function showLogProgress(modelId) {
     pruneSprints();
     closeModal();
     renderModelPool();
+    // Log Progress can be opened from other tabs (Army Lists, Sprints), so
+    // let the app re-render whichever tab is showing.
+    document.dispatchEvent(new CustomEvent('hobby:progress-saved', { detail: { modelId } }));
   });
 
   content.querySelector('#lpCancel').addEventListener('click', () => closeModal());

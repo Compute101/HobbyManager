@@ -2545,6 +2545,14 @@
     tab.addEventListener('click', () => switchTab(tab.dataset.tab));
   });
 
+  // After progress is logged from any tab, redraw the tab that's showing so
+  // the new status appears without a browser refresh.
+  document.addEventListener('hobby:progress-saved', () => {
+    const active = document.querySelector('.tab-panel.active');
+    const tabId = active?.id?.replace(/^tab-/, '');
+    if (tabId && tabId !== 'pool') switchTab(tabId);
+  });
+
   // --- Tips ---
   document.getElementById('tipsBtn').addEventListener('click', openTipsModal);
 
