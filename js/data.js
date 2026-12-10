@@ -823,7 +823,7 @@ export function getModel(id) { return appData.models[id]; }
 
 export function getAllModels() { return Object.values(appData.models); }
 
-export function createModel({ name, quantity = 1, notes = '', gameSystemId = null, stages = null, skippedStages = [], folderId = null, image = null, modelTypeId = null, crewQuantity = null, worth = null, sentimentLove = null, purchaseDate = null, resaleValue = null, boxId = null }) {
+export function createModel({ name, quantity = 1, notes = '', gameSystemId = null, stages = null, skippedStages = [], folderId = null, image = null, modelTypeId = null, crewQuantity = null, worth = null, sentimentLove = null, purchaseDate = null, resaleValue = null, boxId = null, epicHero = false }) {
   const id = uid();
   const modelStages = stages || appData.config.stages.map(s => ({ ...s }));
   appData.models[id] = {
@@ -836,6 +836,7 @@ export function createModel({ name, quantity = 1, notes = '', gameSystemId = nul
     sentimentLove,
     purchaseDate,
     resaleValue,
+    epicHero: !!epicHero,
     boxId: null,
     mothballed: false,
     mothballedDate: null,

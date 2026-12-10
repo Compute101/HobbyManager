@@ -410,7 +410,7 @@ function modelCard(model) {
       ${model.image ? `<img class="model-card-thumb" src="${model.image}" alt="">` : ''}
       <div class="model-card-header">
         <div>
-          <div class="model-card-name">${model.name}</div>
+          <div class="model-card-name">${model.name}${model.epicHero ? ' <span title="Epic Hero">🌟</span>' : ''}</div>
           <div class="model-card-qty">${qtyLabel(model)}</div>
           ${worthLine(model)}
         </div>
@@ -606,6 +606,12 @@ export function showModelForm(editId = null, defaultFolderId = null) {
         <input id="mfSentiment" type="number" class="form-input" min="1" max="5" value="${model?.sentimentLove ?? ''}">
         <span class="form-hint">How much you'd miss it — not a £ value</span>
       </div>
+    </div>
+    <div class="form-group">
+      <label class="form-check">
+        <input id="mfEpicHero" type="checkbox" ${model?.epicHero ? 'checked' : ''}> 🌟 Epic Hero
+      </label>
+      <span class="form-hint">A named character or centrepiece hero — finishing one earns the Epic Hero badge</span>
     </div>
     <div class="form-group">
       <label>Notes (optional)</label>
@@ -852,6 +858,7 @@ export function showModelForm(editId = null, defaultFolderId = null) {
     if (folderId === '__new__') folderId = null;
     const worth = parseFloat(content.querySelector('#mfWorth').value);
     const sentimentLove = parseInt(content.querySelector('#mfSentiment').value);
+    const epicHero = content.querySelector('#mfEpicHero').checked;
 
     if (!name) { toast('Please enter a name', 'error'); return; }
 
@@ -877,10 +884,10 @@ export function showModelForm(editId = null, defaultFolderId = null) {
     const worthField = boxId ? {} : { worth: isNaN(worth) ? null : worth };
 
     if (editId) {
-      updateModel(editId, { name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, ...worthField, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove, purchaseDate, boxId });
+      updateModel(editId, { name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, ...worthField, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove, purchaseDate, boxId, epicHero });
       toast('Updated!', 'success');
     } else {
-      createModel({ name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, ...worthField, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove, purchaseDate, boxId });
+      createModel({ name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, ...worthField, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove, purchaseDate, boxId, epicHero });
       toast(`${getTerm('model')} added!`, 'success');
     }
 
