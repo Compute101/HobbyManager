@@ -1,6 +1,6 @@
 // charts.js — all Chart.js rendering
 
-import { appData, GAME_SYSTEMS, modelPoints, modelThresholdBreakdown, stageCap, saveData, unstartedCount, getActiveModels, modelAcquisitionDate } from './data.js';
+import { appData, GAME_SYSTEMS, modelPoints, modelThresholdBreakdown, stageCap, saveData, unstartedCount, getActiveModels } from './data.js';
 import { localDateStr } from './ui.js';
 
 // Track chart instances so we can destroy before re-creating
@@ -611,10 +611,11 @@ export function renderPileBurndown(canvasId) {
 
 // ----------------------------------------------------------------
 // Acquisition growth — what came into the collection, month by month.
-// A model's month is its purchase date, or the day it was added to the app
-// when no purchase date was recorded (flagged in the card, since a first big
-// data-entry day otherwise shows up as one enormous fake spike).
-// Mothballed models count: they were still bought.
+// Only models with a purchase date count: the day a model was typed into
+// the app says nothing about when it was bought (a first big data entry
+// would otherwise show up as one enormous fake spike, and legacy armies
+// bought years ago would land in this year). Mothballed models count:
+// they were still bought.
 
 const ACQ_METRICS = [
   { id: 'points', label: 'Points' },
@@ -638,7 +639,7 @@ function monthKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function sessionPointsByMonth() {
+export function sessionPointsByMonth() {
   const byMonth = {};
   (appData.sessions || []).forEach(s => {
     if (!s.duration || !s.date) return; // historical backfills have no real date
@@ -656,19 +657,18 @@ function sessionPointsByMonth() {
 
 export function acquisitionStats() {
   const byMonth = {};
-  let undated = 0, fallbackDated = 0;
+  let undated = 0;
   Object.values(appData.models).forEach(m => {
-    const d = modelAcquisitionDate(m);
-    if (!d || isNaN(d)) { undated++; return; }
-    if (!m.purchaseDate) fallbackDated++;
-    const k = monthKey(d);
-    const e = byMonth[k] || (byMonth[k] = { points: 0, models: 0, worth: 0 });
+    if (!m.purchaseDate) { undated++; return; }
+    const k = m.purchaseDate.slice(0, 7);
+    const e = byMonth[k] || (byMonth[k] = { points: 0, models: 0, worth: 0, modelIds: [] });
     e.points += modelPoints(m).total;
     e.models += m.quantity || 0;
     e.worth += m.worth || 0;
+    e.modelIds.push(m.id);
   });
   const keys = Object.keys(byMonth).sort();
-  // Continuous month range from the first acquisition to this month
+  // Continuous month range from the first purchase to this month
   const months = [];
   if (keys.length) {
     const now = monthKey(new Date());
@@ -680,7 +680,12 @@ export function acquisitionStats() {
       if (++mo > 12) { mo = 1; y++; }
     }
   }
-  return { byMonth, months, undated, fallbackDated };
+  return { byMonth, months, undated };
+}
+
+export function monthLabel(key) {
+  const [y, m] = key.split('-').map(Number);
+  return `${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}`;
 }
 
 function acqValue(entry, metric) {
@@ -693,8 +698,10 @@ function fmtAcq(v, metric) {
 }
 
 export function acquisitionSummaryHtml() {
-  const { byMonth, months, fallbackDated } = acquisitionStats();
-  if (!months.length) return `<p class="empty-text">Nothing in the collection yet.</p>`;
+  const { byMonth, months, undated } = acquisitionStats();
+  if (!months.length) {
+    return `<p class="empty-text">No purchase dates yet. Set one on a model, or select models in the pool and use 📦 Box price — only dated purchases are charted.</p>`;
+  }
   const metric = _acqMetric;
   const peak = months.reduce((best, k) => acqValue(byMonth[k], metric) > acqValue(byMonth[best], metric) ? k : best, months[0]);
   // Busiest calendar month, averaged over the years that month has occurred in range
@@ -704,9 +711,7 @@ export function acquisitionSummaryHtml() {
   const busiest = avgs.indexOf(Math.max(...avgs));
   const [py, pm] = peak.split('-').map(Number);
   const lines = [`<div class="pile-total">Biggest month: <b>${MONTH_NAMES[pm - 1]} ${py}</b> (${fmtAcq(acqValue(byMonth[peak], metric), metric)})${months.length >= 12 ? ` · on average you buy most in <b>${MONTH_NAMES[busiest]}</b>` : ''}</div>`];
-  if (fallbackDated) {
-    lines.push(`<div class="form-hint">${fallbackDated} model entr${fallbackDated === 1 ? 'y has' : 'ies have'} no purchase date, so the day ${fallbackDated === 1 ? 'it was' : 'they were'} added to the app is used. Set a date on the model, or select models in the pool and use 📦 Box price.</div>`);
-  }
+  lines.push(`<div class="form-hint">Tap a month for what you bought.${undated ? ` ${undated} model entr${undated === 1 ? 'y' : 'ies'} without a purchase date ${undated === 1 ? 'isn\'t' : 'aren\'t'} charted.` : ''}</div>`);
   return lines.join('');
 }
 
@@ -728,7 +733,8 @@ export function wireAcquisitionToggle(container, onChange) {
   }));
 }
 
-export function renderAcquisitionChart(canvasId) {
+// onMonthClick(monthKey) fires when a bar (or painted point) is tapped.
+export function renderAcquisitionChart(canvasId, onMonthClick = null) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   destroyChart(canvasId);
@@ -737,12 +743,13 @@ export function renderAcquisitionChart(canvasId) {
   const metric = _acqMetric;
   const yTitle = metric === 'worth' ? '£' : metric === 'points' ? 'Hobby points' : 'Models';
   const barStyle = { borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom', maxBarThickness: 28 };
-  let labels, datasets;
+  let labels, datasets, keyAt;
 
   if (_acqView === 'seasonal') {
     // Jan–Dec, one bar per year (most recent few years), so seasonal peaks line up
     const years = [...new Set(months.map(k => k.slice(0, 4)))].slice(-SEASONAL_YEARS);
     labels = MONTH_NAMES;
+    keyAt = (i, ds) => `${years[ds]}-${String(i + 1).padStart(2, '0')}`;
     datasets = years.map((yr, i) => ({
       label: yr,
       data: MONTH_NAMES.map((_, mi) => acqValue(byMonth[`${yr}-${String(mi + 1).padStart(2, '0')}`], metric)),
@@ -752,6 +759,7 @@ export function renderAcquisitionChart(canvasId) {
     }));
   } else {
     labels = months.map(k => { const [y, m] = k.split('-').map(Number); return `${MONTH_NAMES[m - 1]} ${String(y).slice(2)}`; });
+    keyAt = i => months[i];
     datasets = [{
       type: 'bar',
       label: 'Acquired',
@@ -770,7 +778,7 @@ export function renderAcquisitionChart(canvasId) {
         borderColor: PAINTED_COLOR,
         backgroundColor: PAINTED_COLOR,
         borderWidth: 2,
-        pointRadius: 4,
+        pointRadius: 3,
         pointHoverRadius: 6,
         tension: 0.3,
         order: 1,
@@ -785,9 +793,20 @@ export function renderAcquisitionChart(canvasId) {
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
+      onClick: (evt, elements) => {
+        if (!onMonthClick || !elements.length) return;
+        const el = elements.find(e => datasets[e.datasetIndex].type !== 'line') || elements[0];
+        onMonthClick(keyAt(el.index, el.datasetIndex));
+      },
+      onHover: (evt, elements) => {
+        if (evt.native?.target) evt.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+      },
       plugins: {
         legend: { display: datasets.length > 1, labels: { color: '#ccc' } },
-        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtAcq(ctx.parsed.y, metric)}` } }
+        tooltip: { callbacks: {
+          label: ctx => `${ctx.dataset.label}: ${fmtAcq(ctx.parsed.y, ctx.dataset.label === 'Painted' ? 'points' : metric)}`,
+          footer: () => onMonthClick ? 'Tap for details' : ''
+        } }
       },
       scales: {
         x: { ticks: { color: tickColor(), maxTicksLimit: 12, autoSkip: true }, grid: { display: false } },

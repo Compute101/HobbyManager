@@ -1,8 +1,8 @@
 // dashboard.js — dashboard with pie charts and deadline cards
 
-import { appData, globalStats, listStats, saveData, GAME_SYSTEMS, modelThreshold, unstartedCount, singleModelPoints, getModelType, resolveModelGroup, MODEL_GROUP_ORDER, getModelDateAdded, resolveGameSystemId, greyBrigadeCount, finishedCount, getActiveModels, getMothballedModels, sessionModelIds, sessionTimeOnlyModelIds } from './data.js';
+import { appData, modelPoints, globalStats, listStats, saveData, GAME_SYSTEMS, modelThreshold, unstartedCount, singleModelPoints, getModelType, resolveModelGroup, MODEL_GROUP_ORDER, getModelDateAdded, resolveGameSystemId, greyBrigadeCount, finishedCount, getActiveModels, getMothballedModels, sessionModelIds, sessionTimeOnlyModelIds } from './data.js';
 import { progressBar, toast, daysUntil, formatDate, localDateStr } from './ui.js';
-import { renderCompositionPie, renderCompletionPie, renderBurndown, renderStageBar, renderListCompletionPie, pieModeToggleHtml, wirePieModeToggle, renderPileBurndown, pileBurndownStats, burndownWindowToggleHtml, wireBurndownWindowToggle, burndownWindowLabel, renderAcquisitionChart, acquisitionSummaryHtml, acquisitionToggleHtml, wireAcquisitionToggle } from './charts.js';
+import { renderCompositionPie, renderCompletionPie, renderBurndown, renderStageBar, renderListCompletionPie, pieModeToggleHtml, wirePieModeToggle, renderPileBurndown, pileBurndownStats, burndownWindowToggleHtml, wireBurndownWindowToggle, burndownWindowLabel, renderAcquisitionChart, acquisitionSummaryHtml, acquisitionToggleHtml, wireAcquisitionToggle, acquisitionStats, sessionPointsByMonth, monthLabel } from './charts.js';
 import { showModal, closeModal, createDateInput, getDateValue } from './ui.js';
 import { shareProgress } from './share.js';
 import { renderBountySection, wireBountySection, renderHallOfFameSection, renderBadgesSection } from './badges.js';
@@ -180,11 +180,72 @@ export function renderDashboard() {
       renderListCompletionPie(`armyPie_${list.id}`, models);
     });
     renderPileBurndown('pileBurndownChart');
-    renderAcquisitionChart('acquisitionChart');
+    renderAcquisitionChart('acquisitionChart', showAcquisitionMonth);
   });
 }
 
 // --- Acquisition growth ---
+
+function escHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// What was bought in one month, grouped by box, plus what got painted.
+function showAcquisitionMonth(monthKey) {
+  const { byMonth } = acquisitionStats();
+  const entry = byMonth[monthKey];
+  const painted = sessionPointsByMonth()[monthKey] || 0;
+  const models = (entry?.modelIds || []).map(id => appData.models[id]).filter(Boolean)
+    .sort((a, b) => (a.purchaseDate || '').localeCompare(b.purchaseDate || '') || a.name.localeCompare(b.name));
+  const money = v => `£${Number(v || 0).toFixed(2)}`;
+
+  const groups = new Map(); // boxId|'' -> models
+  models.forEach(m => {
+    const key = m.boxId && appData.boxes?.[m.boxId] ? m.boxId : '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m);
+  });
+  const row = m => `
+    <tr class="acq-row" data-acq-model="${m.id}">
+      <td>${escHtml(m.name)} <span class="box-badge">×${m.quantity}</span>${m.mothballed ? ' <span class="box-badge">🧊</span>' : ''}</td>
+      <td>${formatDate(m.purchaseDate, { day: 'numeric', month: 'short' })}</td>
+      <td class="num">${modelPoints(m).total}</td>
+      <td class="num">${m.worth != null ? money(m.worth) : '—'}</td>
+    </tr>`;
+  const sections = [...groups.entries()]
+    .sort(([a], [b]) => (a ? 0 : 1) - (b ? 0 : 1))
+    .map(([boxId, list]) => {
+      const box = boxId ? appData.boxes[boxId] : null;
+      return `
+        <tr class="acq-group"><td colspan="4">${box ? `📦 <b>${escHtml(box.name)}</b> — ${money(box.price)} box` : 'Bought individually'}</td></tr>
+        ${list.map(row).join('')}`;
+    }).join('');
+
+  const content = document.createElement('div');
+  content.innerHTML = `
+    <div class="thresh-row">
+      <div class="thresh-stat"><span class="thresh-val">${entry?.models || 0}</span><span class="thresh-lbl">Models bought</span></div>
+      <div class="thresh-stat"><span class="thresh-val">${entry?.points || 0}</span><span class="thresh-lbl">Points bought</span></div>
+      <div class="thresh-stat"><span class="thresh-val">${painted}</span><span class="thresh-lbl">Points painted</span></div>
+      <div class="thresh-stat"><span class="thresh-val">${money(entry?.worth)}</span><span class="thresh-lbl">Spent</span></div>
+    </div>
+    ${models.length ? `
+      <table class="box-share-table">
+        <thead><tr><th>Model</th><th>Bought</th><th class="num">Pts</th><th class="num">Worth</th></tr></thead>
+        <tbody>${sections}</tbody>
+      </table>
+      <p class="form-hint">Tap a model to open it.</p>
+    ` : `<p class="empty-text">Nothing bought this month.</p>`}
+    <p class="form-hint">Points painted counts sessions logged with time this month, the same as the Activity calendar.</p>
+  `;
+  content.querySelectorAll('[data-acq-model]').forEach(tr => tr.addEventListener('click', async () => {
+    closeModal();
+    const { showModelDetail } = await import('./models.js');
+    showModelDetail(tr.dataset.acqModel);
+  }));
+  showModal({ title: `Bought in ${monthLabel(monthKey)}`, content, wide: true });
+}
+
 function acquisitionSection() {
   return `
     <div class="dash-card dash-chart-card dash-acquisition">
