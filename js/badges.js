@@ -93,6 +93,13 @@ export const BADGES = [
     desc: 'Complete a bounty on something a year or older.',
     check: () => (appData.hallOfFame || []).some(h => h.ageDays >= 365)
   },
+  {
+    id: 'epic_hero',
+    icon: '🌟',
+    name: 'Epic Hero',
+    desc: 'Finish a model marked as an Epic Hero.',
+    check: () => getAllModels().some(m => m.epicHero && modelThreshold(m) === 'finished')
+  },
   ...SLAYER_BADGES
 ];
 
