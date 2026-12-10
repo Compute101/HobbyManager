@@ -6,12 +6,35 @@
 
 import {
   appData, saveData, uid, globalStats, getActiveModels, unstartedCount, modelThreshold,
-  modelPoints, greyBrigadeCount, getModelDateAdded,
+  modelPoints, greyBrigadeCount, getModelDateAdded, getAllModels,
   setBounty, clearBounty, addHallOfFameEntry, recordBadgeEarned
 } from './data.js';
 import { toast, showModal, closeModal, formatDate, fireworks, progressBar, today } from './ui.js';
 
 // --- Badge definitions ---
+
+// Lifetime hobby points earned: every completed stage on every model,
+// mothballed ones included — shelving a model doesn't un-paint it.
+export function lifetimeHobbyPoints() {
+  return getAllModels().reduce((sum, m) => sum + modelPoints(m).done, 0);
+}
+
+// Slayer of the Grey: a tiered badge for hobby points earned.
+const SLAYER_TIERS = [
+  { n: 'I',   target: 10,    icon: '🗡️' },
+  { n: 'II',  target: 100,   icon: '⚔️' },
+  { n: 'III', target: 1000,  icon: '🪓' },
+  { n: 'IV',  target: 10000, icon: '👑' },
+];
+
+const SLAYER_BADGES = SLAYER_TIERS.map(t => ({
+  id: `slayer_grey_${t.target}`,
+  icon: t.icon,
+  name: `Slayer of the Grey ${t.n}`,
+  desc: `Earn ${t.target.toLocaleString()} hobby points.`,
+  check: () => lifetimeHobbyPoints() >= t.target,
+  progress: () => ({ current: lifetimeHobbyPoints(), target: t.target })
+}));
 
 export const BADGES = [
   {
@@ -69,7 +92,8 @@ export const BADGES = [
     name: 'Ancient Slain',
     desc: 'Complete a bounty on something a year or older.',
     check: () => (appData.hallOfFame || []).some(h => h.ageDays >= 365)
-  }
+  },
+  ...SLAYER_BADGES
 ];
 
 function bountyTier(ageDays) {
@@ -250,6 +274,13 @@ export function renderHallOfFameSection() {
     </div>`;
 }
 
+function badgeProgress(b) {
+  if (!b.progress) return '';
+  const { current, target } = b.progress();
+  const shown = Math.min(Math.floor(current), target);
+  return `<div class="badge-tile-progress">${shown.toLocaleString()} / ${target.toLocaleString()}</div>`;
+}
+
 export function renderBadgesSection() {
   const earned = appData.badges || {};
   return `
@@ -264,7 +295,7 @@ export function renderBadgesSection() {
               <div class="badge-tile-name">${b.name}</div>
               ${dateEarned
                 ? `<div class="badge-tile-date">${formatDate(dateEarned, { day: 'numeric', month: 'short', year: 'numeric' })}</div>`
-                : `<div class="badge-tile-desc">${escAttr(b.desc)}</div>`}
+                : `<div class="badge-tile-desc">${escAttr(b.desc)}</div>${badgeProgress(b)}`}
             </div>`;
         }).join('')}
       </div>
