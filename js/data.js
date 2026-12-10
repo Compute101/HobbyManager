@@ -388,7 +388,7 @@ export const BUILTIN_MODEL_TYPES = [
   // the same evening. Scatter/Building/Fortification keep the original
   // proportions and just scale; Natural leans on Drybrush, which is where
   // nearly all the work on a hill or a wood actually goes. Barrier sits
-  // between Scatter and Ruin (half a ruin, 2.5x scatter) for wall sections
+  // between Scatter and Ruin (scatter doubled) for wall sections
   // like the ones in the 11th edition starter box: more surface than a crate
   // stack, but no floors or multi-part assembly.
   {
@@ -410,13 +410,13 @@ export const BUILTIN_MODEL_TYPES = [
     name: 'Barrier / Wall',
     builtIn: true,
     stages: [
-      { id: 's1', name: 'Assembly',  points: 5, phase: 'assembly', skippable: false, threshold: 'table_ready' },
-      { id: 's2', name: 'Prime',     points: 3, phase: 'painting', skippable: false, threshold: null },
+      { id: 's1', name: 'Assembly',  points: 4, phase: 'assembly', skippable: false, threshold: 'table_ready' },
+      { id: 's2', name: 'Prime',     points: 2, phase: 'painting', skippable: false, threshold: null },
       { id: 's3', name: 'Basecoat',  points: 4, phase: 'painting', skippable: false, threshold: null },
-      { id: 's4', name: 'Drybrush',  points: 6, phase: 'painting', skippable: false, threshold: null },
-      { id: 's5', name: 'Wash',      points: 3, phase: 'painting', skippable: false, threshold: null },
-      { id: 's6', name: 'Details',   points: 3, phase: 'painting', skippable: true,  threshold: 'painted' },
-      { id: 's7', name: 'Basing',    points: 1, phase: 'basing',   skippable: true,  threshold: 'finished' },
+      { id: 's4', name: 'Drybrush',  points: 4, phase: 'painting', skippable: false, threshold: null },
+      { id: 's5', name: 'Wash',      points: 2, phase: 'painting', skippable: false, threshold: null },
+      { id: 's6', name: 'Details',   points: 2, phase: 'painting', skippable: true,  threshold: 'painted' },
+      { id: 's7', name: 'Basing',    points: 2, phase: 'basing',   skippable: true,  threshold: 'finished' },
     ]
   },
   {
