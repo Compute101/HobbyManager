@@ -6,7 +6,8 @@ import {
   getAllModelTypes, saveCustomModelType, deleteCustomModelType,
   saveModelTypeOverride, resetModelTypeOverride, BUILTIN_MODEL_TYPES, TYPE_GROUPS,
   createFolder, updateFolder, deleteFolder, getAllFolders,
-  isMothballed, setModelMothballed
+  isMothballed, setModelMothballed,
+  getAllBoxes, boxModels, boxShares, createBox, updateBox, deleteBox, assignModelsToBox
 } from './data.js';
 import { showModal, closeModal, toast, progressBar, thresholdBadge, stageRow, today, createDateInput, getDateValue, createTimeInput, formatDate } from './ui.js';
 import { getTerm } from './theme.js';
@@ -179,6 +180,7 @@ export function renderModelPool(containerId = 'modelPool') {
           </select>
           <button class="btn btn-sm btn-primary" id="massMoveApply">Move</button>
           <button class="btn btn-sm" id="massMothballApply" title="Shelve the selected models — they stop counting toward anything">🧊 Mothball</button>
+          <button class="btn btn-sm" id="massBoxApply" title="Price the selected models as one box — the box price is split between them by hobby points">📦 Box price</button>
         </div>
       ` : ''}
     `;
@@ -227,6 +229,14 @@ export function renderModelPool(containerId = 'modelPool') {
     _selectedIds.clear();
     toast(`🧊 Mothballed ${count} model${count !== 1 ? 's' : ''}`, 'info');
     renderModelPool(containerId);
+  });
+
+  container.querySelector('#massBoxApply')?.addEventListener('click', () => {
+    showBoxForm(null, [..._selectedIds], () => {
+      _selectMode = false;
+      _selectedIds.clear();
+      renderModelPool(containerId);
+    });
   });
 
   container.querySelectorAll('[data-model-select]').forEach(el => {
@@ -357,7 +367,9 @@ function unmothballModel(modelId) {
 
 function qtyLabel(model) {
   const hasCrew = (model.stages || appData.config.stages).some(s => s.group === 'crew');
-  return hasCrew ? `Qty: ${model.quantity} · Crew: ${model.crewQuantity || 0}` : `Qty: ${model.quantity}`;
+  const box = model.boxId && appData.boxes?.[model.boxId];
+  const boxTag = box ? ` <span class="box-badge" title="Part of the ${esc(box.name)} box">📦 ${esc(box.name)}</span>` : '';
+  return (hasCrew ? `Qty: ${model.quantity} · Crew: ${model.crewQuantity || 0}` : `Qty: ${model.quantity}`) + boxTag;
 }
 
 function modelCard(model) {
@@ -441,6 +453,7 @@ export function showModelDetail(modelId) {
     </div>` : ''}
     ${progressBar(pts.pct)}
     <div class="detail-pts">${pts.done} / ${pts.total} pts (${pts.pct}%)</div>
+    ${purchaseLineHtml(model)}
     <div class="stages-list">${stagesHtml}</div>
     <div class="modal-actions">
       ${mothballed
@@ -466,6 +479,10 @@ export function showModelDetail(modelId) {
   content.querySelector('#detailEditBtn').addEventListener('click', () => {
     closeModal();
     showModelForm(modelId);
+  });
+  content.querySelector('#detailBoxBtn')?.addEventListener('click', () => {
+    closeModal();
+    showBoxForm(model.boxId, [], () => renderModelPool());
   });
 
   showModal({ title: model.name, content, wide: true });
@@ -544,9 +561,35 @@ export function showModelForm(editId = null, defaultFolderId = null) {
     </div>
     <div class="form-row-two">
       <div class="form-group">
+        <label>Bought as</label>
+        <select id="mfBox" class="form-input">
+          <option value="">A single purchase</option>
+          ${getAllBoxes().map(b => `<option value="${b.id}" ${model?.boxId === b.id ? 'selected' : ''}>📦 ${esc(b.name)} (£${(b.price || 0).toFixed(2)})</option>`).join('')}
+          <option value="__new__">+ Part of a new box…</option>
+        </select>
+        <span class="form-hint">Part of a big box? Its price is split across the box by hobby points</span>
+      </div>
+      <div class="form-group">
+        <label>Purchase date (optional)</label>
+        ${createDateInput('mfPurchaseDate', model?.purchaseDate || '', { pastYears: 15 })}
+        <span class="form-hint" id="mfPurchaseHint">Feeds the acquisitions chart — blank uses the day it was added</span>
+      </div>
+    </div>
+    <div class="form-row-two" id="mfNewBoxRow" style="display:none">
+      <div class="form-group">
+        <label>Box name</label>
+        <input id="mfNewBoxName" type="text" class="form-input" placeholder="e.g. Armageddon">
+      </div>
+      <div class="form-group">
+        <label>Box price (£)</label>
+        <input id="mfNewBoxPrice" type="number" class="form-input" min="0" step="0.01">
+      </div>
+    </div>
+    <div class="form-row-two">
+      <div class="form-group" id="mfWorthGroup">
         <label>Worth (£, optional)</label>
         <input id="mfWorth" type="number" class="form-input" min="0" step="0.01" value="${model?.worth ?? ''}">
-        <span class="form-hint">What it cost you to buy — set once, doesn't rise with painting</span>
+        <span class="form-hint" id="mfWorthHint">What it cost you to buy — set once, doesn't rise with painting</span>
       </div>
       <div class="form-group">
         <label>Sentiment (1-5, optional)</label>
@@ -741,6 +784,56 @@ export function showModelForm(editId = null, defaultFolderId = null) {
     }
   });
 
+  // "Bought as" — a box takes over the worth field with a live share preview
+  const boxSelect = content.querySelector('#mfBox');
+  const worthInput = content.querySelector('#mfWorth');
+  const worthHint = content.querySelector('#mfWorthHint');
+  const worthHintDefault = worthHint.textContent;
+  function formAsModel() {
+    const { stages: st, skipped: sk } = collectStagesAndSkipped(content);
+    const crew = st.some(x => x.group === 'crew');
+    return {
+      id: editId || '__form__', progress: {}, stages: st, skippedStages: sk,
+      quantity: crew ? 1 : (parseInt(content.querySelector('#mfQty').value) || 1),
+      crewQuantity: crew ? (parseInt(content.querySelector('#mfCrewQty').value) || 0) : null,
+    };
+  }
+  function refreshBoxUI() {
+    const v = boxSelect.value;
+    content.querySelector('#mfNewBoxRow').style.display = v === '__new__' ? '' : 'none';
+    const purchaseHint = content.querySelector('#mfPurchaseHint');
+    if (!v) {
+      worthInput.disabled = false;
+      worthHint.textContent = worthHintDefault;
+      purchaseHint.textContent = 'Feeds the acquisitions chart — blank uses the day it was added';
+      return;
+    }
+    worthInput.disabled = true;
+    let price, others, boxName;
+    if (v === '__new__') {
+      price = parseFloat(content.querySelector('#mfNewBoxPrice').value) || 0;
+      others = [];
+      boxName = content.querySelector('#mfNewBoxName').value.trim() || 'the new box';
+      purchaseHint.textContent = 'Becomes the box\'s purchase date';
+    } else {
+      const box = appData.boxes[v];
+      price = box?.price || 0;
+      others = boxModels(v).filter(m => m.id !== editId);
+      boxName = box?.name || 'the box';
+      purchaseHint.textContent = box?.purchaseDate ? `The box's date (${formatDate(box.purchaseDate)}) is used` : 'Also sets the box\'s purchase date';
+    }
+    const me = formAsModel();
+    const share = boxShares(price, [...others, me]).get(me.id) || 0;
+    worthInput.value = share.toFixed(2);
+    worthHint.textContent = `Share of ${boxName} (£${price.toFixed(2)}) across ${others.length + 1} entr${others.length ? 'ies' : 'y'} by hobby points`;
+  }
+  boxSelect.addEventListener('change', refreshBoxUI);
+  ['#mfNewBoxPrice', '#mfNewBoxName', '#mfQty', '#mfCrewQty'].forEach(sel =>
+    content.querySelector(sel).addEventListener('input', () => { if (boxSelect.value) refreshBoxUI(); }));
+  typeSelect.addEventListener('change', () => { if (boxSelect.value) refreshBoxUI(); });
+  content.querySelector('#mfStages').addEventListener('input', () => { if (boxSelect.value) refreshBoxUI(); });
+  refreshBoxUI();
+
   content.querySelector('#mfSave').addEventListener('click', () => {
     const name = content.querySelector('#mfName').value.trim();
     const notes = content.querySelector('#mfNotes').value.trim();
@@ -757,11 +850,27 @@ export function showModelForm(editId = null, defaultFolderId = null) {
     const quantity = hasCrewNow ? 1 : (parseInt(content.querySelector('#mfQty').value) || 1);
     const crewQuantity = hasCrewNow ? (parseInt(content.querySelector('#mfCrewQty').value) || 0) : null;
 
+    let purchaseDate = getDateValue('mfPurchaseDate') || null;
+    let boxId = boxSelect.value || null;
+    if (boxId === '__new__') {
+      const boxName = content.querySelector('#mfNewBoxName').value.trim();
+      const boxPrice = parseFloat(content.querySelector('#mfNewBoxPrice').value);
+      if (!boxName) { toast('Give the box a name', 'error'); return; }
+      if (isNaN(boxPrice) || boxPrice < 0) { toast('Enter the box price', 'error'); return; }
+      boxId = createBox({ name: boxName, price: boxPrice, purchaseDate });
+    } else if (boxId) {
+      const box = appData.boxes[boxId];
+      if (box.purchaseDate) purchaseDate = box.purchaseDate;
+      else if (purchaseDate) updateBox(boxId, { purchaseDate });
+    }
+    // In a box, worth comes from the box spread — don't overwrite it here
+    const worthField = boxId ? {} : { worth: isNaN(worth) ? null : worth };
+
     if (editId) {
-      updateModel(editId, { name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, worth: isNaN(worth) ? null : worth, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove });
+      updateModel(editId, { name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, ...worthField, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove, purchaseDate, boxId });
       toast('Updated!', 'success');
     } else {
-      createModel({ name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, worth: isNaN(worth) ? null : worth, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove });
+      createModel({ name, quantity, notes, modelTypeId, folderId, stages: newStages, skippedStages: newSkipped, image: currentImage, crewQuantity, ...worthField, sentimentLove: isNaN(sentimentLove) ? null : sentimentLove, purchaseDate, boxId });
       toast(`${getTerm('model')} added!`, 'success');
     }
 
@@ -1183,4 +1292,136 @@ export function showModelTypeEditor(typeId, onSaved) {
   });
 
   showModal({ title: `Edit Template: ${type.name}`, content, wide: true });
+}
+
+// --- Boxes ---
+
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function purchaseLineHtml(model) {
+  const box = model.boxId && appData.boxes?.[model.boxId];
+  const bits = [];
+  if (model.worth != null) bits.push(`Worth £${Number(model.worth).toFixed(2)}`);
+  if (model.purchaseDate) bits.push(`bought ${formatDate(model.purchaseDate)}`);
+  if (box) bits.push(`share of 📦 <b>${esc(box.name)}</b> (£${(box.price || 0).toFixed(2)} box)`);
+  if (!bits.length && !box) return '';
+  return `<div class="detail-purchase form-hint">${bits.join(' · ')}
+    ${box ? ` <button class="btn btn-xs" id="detailBoxBtn" type="button">📦 Edit box</button>` : ''}</div>`;
+}
+
+// Price several models as one box. boxId = edit an existing box; addIds =
+// models to bring into it (from pool select mode). With no boxId the user
+// can make a new box or fold the selection into one they already have.
+export function showBoxForm(boxId = null, addIds = [], onDone = null) {
+  const content = document.createElement('div');
+  const removed = new Set();
+  let targetId = boxId || '';
+
+  function members() {
+    const ids = new Set(targetId ? boxModels(targetId).map(m => m.id) : []);
+    addIds.forEach(id => ids.add(id));
+    removed.forEach(id => ids.delete(id));
+    return [...ids].map(id => appData.models[id]).filter(Boolean);
+  }
+
+  function render() {
+    const box = targetId ? appData.boxes[targetId] : null;
+    const boxes = getAllBoxes();
+    content.innerHTML = `
+      ${!boxId && boxes.length ? `
+        <div class="form-group">
+          <label>Box</label>
+          <select id="bxTarget" class="form-input">
+            <option value="">+ New box</option>
+            ${boxes.map(b => `<option value="${b.id}" ${targetId === b.id ? 'selected' : ''}>Add to 📦 ${esc(b.name)}</option>`).join('')}
+          </select>
+        </div>` : ''}
+      <div class="form-row-two">
+        <div class="form-group">
+          <label>Box name</label>
+          <input id="bxName" type="text" class="form-input" placeholder="e.g. Armageddon" value="${esc(box?.name || '')}">
+        </div>
+        <div class="form-group">
+          <label>Box price (£)</label>
+          <input id="bxPrice" type="number" class="form-input" min="0" step="0.01" value="${box?.price ?? ''}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Purchase date (optional)</label>
+        ${createDateInput('bxDate', box?.purchaseDate || '', { pastYears: 15 })}
+        <span class="form-hint">Stamped on every model in the box, so the acquisitions chart puts them in the right month</span>
+      </div>
+      <div id="bxPreview"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="bxSave">${box ? 'Save box' : 'Create box'}</button>
+        <button class="btn" id="bxCancel">Cancel</button>
+        ${boxId ? `<button class="btn btn-danger" id="bxDelete" title="Unlink the models — they keep their current worth">Delete box</button>` : ''}
+      </div>`;
+
+    content.querySelector('#bxTarget')?.addEventListener('change', e => { targetId = e.target.value; render(); });
+    content.querySelector('#bxPrice').addEventListener('input', renderPreview);
+    content.querySelector('#bxCancel').addEventListener('click', () => closeModal());
+    content.querySelector('#bxDelete')?.addEventListener('click', () => {
+      if (!confirm(`Delete the "${box.name}" box? Its models stay, keeping the worth they have now.`)) return;
+      deleteBox(boxId);
+      closeModal();
+      toast('Box deleted', 'info');
+      onDone?.();
+    });
+    content.querySelector('#bxSave').addEventListener('click', save);
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const price = parseFloat(content.querySelector('#bxPrice').value) || 0;
+    const list = members();
+    const shares = boxShares(price, list);
+    const moving = list.filter(m => m.boxId && m.boxId !== targetId && appData.boxes?.[m.boxId]);
+    const totalPts = list.reduce((a, m) => a + modelPoints(m).total, 0);
+    content.querySelector('#bxPreview').innerHTML = list.length ? `
+      <label>Split by hobby points</label>
+      <table class="box-share-table">
+        <thead><tr><th>Model</th><th class="num">Pts</th><th class="num">Was</th><th class="num">Share</th>${boxId ? '<th></th>' : ''}</tr></thead>
+        <tbody>${list.map(m => `
+          <tr>
+            <td>${esc(m.name)} <span class="box-badge">×${m.quantity}</span></td>
+            <td class="num">${modelPoints(m).total}</td>
+            <td class="num">${m.worth != null ? '£' + Number(m.worth).toFixed(2) : '—'}</td>
+            <td class="num">£${(shares.get(m.id) || 0).toFixed(2)}</td>
+            ${boxId ? `<td><button class="btn btn-xs" data-bx-remove="${m.id}" title="Take out of the box (keeps this worth)">✕</button></td>` : ''}
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr><td>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</td><td class="num">${totalPts}</td><td></td><td class="num">£${price.toFixed(2)}</td>${boxId ? '<td></td>' : ''}</tr></tfoot>
+      </table>
+      ${moving.length ? `<p class="form-hint">${moving.length} of these ${moving.length === 1 ? 'is' : 'are'} in another box now and will move out of it (that box re-splits its price).</p>` : ''}
+    ` : `<p class="empty-text">No models in this box.</p>`;
+    content.querySelectorAll('[data-bx-remove]').forEach(b => b.addEventListener('click', () => {
+      removed.add(b.dataset.bxRemove);
+      renderPreview();
+    }));
+  }
+
+  function save() {
+    const name = content.querySelector('#bxName').value.trim();
+    const price = parseFloat(content.querySelector('#bxPrice').value);
+    const purchaseDate = getDateValue('bxDate') || null;
+    if (!name) { toast('Give the box a name', 'error'); return; }
+    if (isNaN(price) || price < 0) { toast('Enter the box price', 'error'); return; }
+    const ids = members().map(m => m.id);
+    removed.forEach(id => { if (appData.models[id]?.boxId === targetId) updateModel(id, { boxId: null }); });
+    if (targetId) {
+      updateBox(targetId, { name, price, purchaseDate: purchaseDate || appData.boxes[targetId].purchaseDate || null });
+      assignModelsToBox(targetId, ids);
+    } else {
+      createBox({ name, price, purchaseDate, modelIds: ids });
+    }
+    closeModal();
+    toast(`📦 ${name}: £${price.toFixed(2)} split across ${ids.length} entr${ids.length === 1 ? 'y' : 'ies'}`, 'success');
+    onDone?.();
+  }
+
+  render();
+  showModal({ title: boxId ? 'Edit Box' : 'Price as a Box', content, wide: true });
 }

@@ -624,6 +624,10 @@ export let appData = {
     tipsSnoozed: {}    // tip id -> ISO date string; hidden until that date passes
   },
   folders: {}, // id -> { id, name, collapsed }
+  // Boxes bought as one purchase (e.g. a launch box like Armageddon).
+  // id -> { id, name, price, purchaseDate }. Member models carry boxId, and
+  // their worth is the box price spread across them by hobby points.
+  boxes: {},
   // id -> { id, name, startDate, endDate, entries: [{id, modelId, note}] }
   // startDate/endDate are optional — unset, a sprint is just a manually-ordered
   // priority list (the old "Queue"); set, it gets a capacity check against pace.
@@ -670,6 +674,7 @@ export function loadData() {
         lists: parsed.lists || {},
         sessions: parsed.sessions || [],
         folders: parsed.folders || {},
+        boxes: parsed.boxes || {},
         // Sprints were called Queues before — fall back to that key so existing
         // data carries over untouched (they migrate in as dateless sprints).
         sprints: parsed.sprints || parsed.queues || {},
@@ -724,6 +729,7 @@ export function replaceData(parsed) {
     lists: parsed.lists || {},
     sessions: parsed.sessions || [],
     folders: parsed.folders || {},
+    boxes: parsed.boxes || {},
     sprints: parsed.sprints || parsed.queues || {},
     purchaseQueue: parsed.purchaseQueue || {},
     wishlist: parsed.wishlist || {},
@@ -766,7 +772,7 @@ export function getModel(id) { return appData.models[id]; }
 
 export function getAllModels() { return Object.values(appData.models); }
 
-export function createModel({ name, quantity = 1, notes = '', gameSystemId = null, stages = null, skippedStages = [], folderId = null, image = null, modelTypeId = null, crewQuantity = null, worth = null, sentimentLove = null, purchaseDate = null, resaleValue = null }) {
+export function createModel({ name, quantity = 1, notes = '', gameSystemId = null, stages = null, skippedStages = [], folderId = null, image = null, modelTypeId = null, crewQuantity = null, worth = null, sentimentLove = null, purchaseDate = null, resaleValue = null, boxId = null }) {
   const id = uid();
   const modelStages = stages || appData.config.stages.map(s => ({ ...s }));
   appData.models[id] = {
@@ -779,13 +785,15 @@ export function createModel({ name, quantity = 1, notes = '', gameSystemId = nul
     sentimentLove,
     purchaseDate,
     resaleValue,
+    boxId: null,
     mothballed: false,
     mothballedDate: null,
     dateAdded: localDateStr(),
     progress: {},
     sessions: []
   };
-  saveData();
+  if (boxId && appData.boxes?.[boxId]) assignModelsToBox(boxId, [id]);
+  else saveData();
   return id;
 }
 
@@ -798,19 +806,131 @@ export function stageCap(stage, model) {
   return model.quantity;
 }
 
+// Fields that change a model's hobby-point total, and so its share of a box.
+const BOX_WEIGHT_FIELDS = ['quantity', 'stages', 'skippedStages', 'crewQuantity'];
+
 export function updateModel(id, fields) {
-  if (!appData.models[id]) return;
-  Object.assign(appData.models[id], fields);
+  const model = appData.models[id];
+  if (!model) return;
+  const oldBoxId = model.boxId || null;
+  Object.assign(model, fields);
+  const newBoxId = model.boxId || null;
+  if (oldBoxId !== newBoxId) {
+    if (newBoxId && appData.boxes?.[newBoxId]?.purchaseDate) model.purchaseDate = appData.boxes[newBoxId].purchaseDate;
+    respreadBox(oldBoxId);
+    respreadBox(newBoxId);
+  } else if (newBoxId && BOX_WEIGHT_FIELDS.some(f => f in fields)) {
+    respreadBox(newBoxId);
+  }
   saveData();
 }
 
 export function deleteModel(id) {
+  const boxId = appData.models[id]?.boxId;
   Object.values(appData.lists).forEach(list => {
     list.modelIds = list.modelIds.filter(mid => mid !== id);
     if (list.modelSplits) delete list.modelSplits[id];
   });
   delete appData.models[id];
+  respreadBox(boxId);
   saveData();
+}
+
+// --- Boxes ---
+// A box is one purchase holding several models (a launch box, a battleforce,
+// a starter set). You rarely know what each kit inside "cost", so the box
+// price is spread across its models in proportion to their hobby points —
+// a Behemoth soaks up more of the price than a lone character. The result is
+// written to each model's worth, so every £ figure elsewhere just works.
+
+export function getAllBoxes() {
+  return Object.values(appData.boxes || {}).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+export function boxModels(boxId) {
+  return Object.values(appData.models).filter(m => m.boxId === boxId);
+}
+
+// Split `price` across `models` by hobby points (by quantity if none have
+// points), rounded to pennies with the remainder on the biggest share so
+// the parts always add back up to the box price exactly.
+// Returns Map(modelId -> £ share).
+export function boxShares(price, models) {
+  const shares = new Map();
+  if (!models.length) return shares;
+  let weights = models.map(m => modelPoints(m).total);
+  if (!weights.some(w => w > 0)) weights = models.map(m => m.quantity || 1);
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  const pennies = Math.round((price || 0) * 100);
+  let allocated = 0, biggest = 0;
+  models.forEach((m, i) => {
+    const p = Math.floor(pennies * weights[i] / totalWeight);
+    shares.set(m.id, p);
+    allocated += p;
+    // Ties break on id so the result doesn't depend on list order
+    if (weights[i] > weights[biggest] || (weights[i] === weights[biggest] && m.id < models[biggest].id)) biggest = i;
+  });
+  const bigId = models[biggest].id;
+  shares.set(bigId, shares.get(bigId) + (pennies - allocated));
+  for (const [id, p] of shares) shares.set(id, p / 100);
+  return shares;
+}
+
+export function respreadBox(boxId) {
+  const box = boxId && appData.boxes?.[boxId];
+  if (!box) return;
+  const models = boxModels(boxId);
+  boxShares(box.price, models).forEach((worth, id) => { appData.models[id].worth = worth; });
+}
+
+export function createBox({ name, price = 0, purchaseDate = null, modelIds = [] }) {
+  const id = uid();
+  if (!appData.boxes) appData.boxes = {};
+  appData.boxes[id] = { id, name, price, purchaseDate };
+  assignModelsToBox(id, modelIds);
+  return id;
+}
+
+export function updateBox(id, fields) {
+  const box = appData.boxes[id];
+  if (!box) return;
+  Object.assign(box, fields);
+  if ('purchaseDate' in fields && box.purchaseDate) {
+    boxModels(id).forEach(m => { m.purchaseDate = box.purchaseDate; });
+  }
+  respreadBox(id);
+  saveData();
+}
+
+// Moves models into a box (out of whichever box they were in before), stamps
+// them with the box's purchase date, and re-spreads every box touched.
+export function assignModelsToBox(boxId, modelIds) {
+  const box = appData.boxes[boxId];
+  if (!box) return;
+  const touched = new Set([boxId]);
+  modelIds.forEach(id => {
+    const m = appData.models[id];
+    if (!m) return;
+    if (m.boxId && m.boxId !== boxId) touched.add(m.boxId);
+    m.boxId = boxId;
+    if (box.purchaseDate) m.purchaseDate = box.purchaseDate;
+  });
+  touched.forEach(respreadBox);
+  saveData();
+}
+
+// Deleting a box only unlinks it: models keep the worth they were last given.
+export function deleteBox(id) {
+  boxModels(id).forEach(m => { m.boxId = null; });
+  delete appData.boxes[id];
+  saveData();
+}
+
+// When a model came into the collection: its purchase date if one was
+// recorded, otherwise the day it was added to the app.
+export function modelAcquisitionDate(model) {
+  if (model.purchaseDate) return new Date(model.purchaseDate + 'T00:00:00');
+  return getModelDateAdded(model);
 }
 
 // --- Mothballing ---
@@ -1443,6 +1563,7 @@ export function importJSON(file) {
         if (!parsed.models || !parsed.collections) throw new Error('Invalid file structure');
         if (!confirm('This will replace all current data. Continue?')) return;
         appData = parsed;
+        if (!appData.boxes) appData.boxes = {};
         saveData();
         resolve();
       } catch (err) {

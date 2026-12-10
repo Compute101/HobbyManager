@@ -5,7 +5,7 @@ import { parseW40kList } from './w40k-import.js';
 import {
   appData, createCollection, createList, createModel,
   addModelToList, getModelType, GAME_SYSTEMS,
-  getAllFolders, createFolder
+  getAllFolders, createFolder, createBox
 } from './data.js';
 import { showModal, closeModal, toast } from './ui.js';
 
@@ -49,7 +49,7 @@ function autoDetectFormat(text) {
   return null;
 }
 
-function doImport(text, format, folderId = null) {
+function doImport(text, format, folderId = null, box = null) {
   const { parse } = FORMATS[format];
   const { armyName, gameSystemId, units } = parse(text);
 
@@ -62,6 +62,7 @@ function doImport(text, format, folderId = null) {
   }
 
   const listId = createList({ name: armyName, collectionId });
+  const modelIds = [];
 
   for (const unit of units) {
     const typeObj = getModelType(unit.modelTypeId);
@@ -75,7 +76,11 @@ function doImport(text, format, folderId = null) {
       folderId,
     });
     addModelToList(listId, modelId);
+    modelIds.push(modelId);
   }
+
+  // Bought as one box: spread its price across the imported units by hobby points
+  if (box) createBox({ name: box.name || armyName, price: box.price, purchaseDate: box.purchaseDate, modelIds });
 
   return { collectionId, listId, unitCount: units.length, armyName };
 }
@@ -99,6 +104,21 @@ export function showImportModal(onSuccess) {
         <option value="__new__">+ New folder...</option>
       </select>
     </div>
+    <div style="display:flex;gap:0.6em;margin-bottom:0.75em;flex-wrap:wrap">
+      <div class="form-group" style="flex:1;min-width:8em;margin:0">
+        <label style="font-size:0.85em;font-weight:600">Box price (£, optional)</label>
+        <input id="importBoxPrice" type="number" class="form-input" min="0" step="0.01" placeholder="e.g. 150">
+      </div>
+      <div class="form-group" style="flex:2;min-width:10em;margin:0">
+        <label style="font-size:0.85em;font-weight:600">Box name</label>
+        <input id="importBoxName" type="text" class="form-input" placeholder="Defaults to the army name">
+      </div>
+      <div class="form-group" style="flex:1;min-width:9em;margin:0">
+        <label style="font-size:0.85em;font-weight:600">Bought on</label>
+        <input id="importBoxDate" type="date" class="form-input">
+      </div>
+    </div>
+    <p class="form-hint" style="margin:-0.4em 0 0.75em">Bought it all as one box? Its price is split across the units by hobby points.</p>
     <textarea id="importPasteArea" class="form-input" rows="10" style="font-family:monospace;font-size:0.8em"></textarea>
     <div id="importPreview" style="margin-top:0.75em;display:none">
       <div id="importPreviewContent"></div>
@@ -189,7 +209,13 @@ export function showImportModal(onSuccess) {
     if (!text) { toast('Paste an army list first', 'error'); return; }
     const rawFolder = content.querySelector('#importFolderSelect').value;
     const folderId = rawFolder && rawFolder !== '__new__' ? rawFolder : null;
-    const result = doImport(text, currentFormat, folderId);
+    const boxPrice = parseFloat(content.querySelector('#importBoxPrice').value);
+    const box = isNaN(boxPrice) ? null : {
+      name: content.querySelector('#importBoxName').value.trim(),
+      price: boxPrice,
+      purchaseDate: content.querySelector('#importBoxDate').value || null,
+    };
+    const result = doImport(text, currentFormat, folderId, box);
     if (!result) { toast('No units found — check the list format and selected format type', 'error'); return; }
     closeModal();
     toast(`Imported "${result.armyName}" — ${result.unitCount} unit${result.unitCount !== 1 ? 's' : ''}`, 'success');

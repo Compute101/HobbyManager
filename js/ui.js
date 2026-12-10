@@ -235,7 +235,9 @@ export function daysUntil(dateStr) {
 
 const isMobile = () => window.matchMedia('(pointer: coarse)').matches;
 
-export function createDateInput(id, value = '') {
+// pastYears: how many years back the desktop year dropdown reaches (purchase
+// dates for boxes bought long ago need more than the default one).
+export function createDateInput(id, value = '', { pastYears = 1 } = {}) {
   // value expected as YYYY-MM-DD or ''
   const parts = value ? value.split('-') : [];
   const y = parts[0] || '';
@@ -254,7 +256,7 @@ export function createDateInput(id, value = '') {
   // Last year onwards, so recent past work (e.g. December, logged in January)
   // can be entered, plus whatever year an existing value already holds.
   const currentYear = new Date().getFullYear();
-  const years = Array.from({length: 7}, (_, i) => currentYear - 1 + i);
+  const years = Array.from({length: pastYears + 6}, (_, i) => currentYear - pastYears + i);
   if (y && !years.includes(Number(y))) {
     years.push(Number(y));
     years.sort((a, b) => a - b);
