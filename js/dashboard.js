@@ -2,7 +2,7 @@
 
 import { appData, globalStats, listStats, saveData, GAME_SYSTEMS, modelThreshold, unstartedCount, singleModelPoints, getModelType, resolveModelGroup, MODEL_GROUP_ORDER, getModelDateAdded, resolveGameSystemId, greyBrigadeCount, finishedCount, getActiveModels, getMothballedModels, sessionModelIds, sessionTimeOnlyModelIds } from './data.js';
 import { progressBar, toast, daysUntil, formatDate, localDateStr } from './ui.js';
-import { renderCompositionPie, renderCompletionPie, renderBurndown, renderStageBar, renderListCompletionPie, pieModeToggleHtml, wirePieModeToggle, renderPileBurndown, pileBurndownStats, burndownWindowToggleHtml, wireBurndownWindowToggle, burndownWindowLabel } from './charts.js';
+import { renderCompositionPie, renderCompletionPie, renderBurndown, renderStageBar, renderListCompletionPie, pieModeToggleHtml, wirePieModeToggle, renderPileBurndown, pileBurndownStats, burndownWindowToggleHtml, wireBurndownWindowToggle, burndownWindowLabel, renderAcquisitionChart, acquisitionSummaryHtml, acquisitionToggleHtml, wireAcquisitionToggle } from './charts.js';
 import { showModal, closeModal, createDateInput, getDateValue } from './ui.js';
 import { shareProgress } from './share.js';
 import { renderBountySection, wireBountySection, renderHallOfFameSection, renderBadgesSection } from './badges.js';
@@ -113,6 +113,9 @@ export function renderDashboard() {
       <!-- Pile burndown -->
       ${pileBurndownSection()}
 
+      <!-- Acquisition growth -->
+      ${acquisitionSection()}
+
       <!-- Grey Brigade -->
       ${greyBrigadeSection()}
 
@@ -165,6 +168,9 @@ export function renderDashboard() {
   // Pile burndown pace window (30 days / 3 months)
   wireBurndownWindowToggle(container, () => renderDashboard());
 
+  // Acquisition growth view / metric
+  wireAcquisitionToggle(container, () => renderDashboard());
+
   // Render pie charts
   requestAnimationFrame(() => {
     renderCompletionPie('completionPie');
@@ -174,7 +180,21 @@ export function renderDashboard() {
       renderListCompletionPie(`armyPie_${list.id}`, models);
     });
     renderPileBurndown('pileBurndownChart');
+    renderAcquisitionChart('acquisitionChart');
   });
+}
+
+// --- Acquisition growth ---
+function acquisitionSection() {
+  return `
+    <div class="dash-card dash-chart-card dash-acquisition">
+      <div class="pile-card-header">
+        <h3>Acquisitions by Month</h3>
+        <div class="acq-toggles">${acquisitionToggleHtml()}</div>
+      </div>
+      ${acquisitionSummaryHtml()}
+      <div class="chart-wrap chart-wrap-tall"><canvas id="acquisitionChart"></canvas></div>
+    </div>`;
 }
 
 // --- Pile burndown ---
