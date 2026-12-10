@@ -383,14 +383,20 @@ export const BUILTIN_MODEL_TYPES = [
       { id: 's10', name: 'Basing',           points: 7,  phase: 'basing',   skippable: true,  threshold: 'finished' },
     ]
   },
-  // Terrain splits five ways rather than sitting under one entry: a barricade
-  // and a Fortress of Redemption are the same seven stages but nowhere near
-  // the same evening. Scatter/Building/Fortification keep the original
-  // proportions and just scale; Natural leans on Drybrush, which is where
-  // nearly all the work on a hill or a wood actually goes. Barrier sits
-  // between Scatter and Ruin (scatter doubled) for wall sections
-  // like the ones in the 11th edition starter box: more surface than a crate
-  // stack, but no floors or multi-part assembly.
+  // Terrain splits several ways rather than sitting under one entry: a
+  // barricade and a Fortress of Redemption are the same seven stages but
+  // nowhere near the same evening. Scatter/Ruin/Fortification keep the
+  // original proportions and just scale; Natural leans on Drybrush, which is
+  // where nearly all the work on a hill or a wood actually goes.
+  //   Barricade  - wall sections like the 11th edition starter box walls:
+  //                scatter doubled.
+  //   Machinery  - freestanding tech pieces (pylons, generators, capacitor
+  //                stacks): barricade-sized, but the points shift from
+  //                Drybrush to Details for the cabling, dials and glow.
+  //   Small Ruin - a single ruined wall corner/facade: half a large ruin.
+  //   Large Ruin - multi-storey ruins and buildings. Keeps the 'terrain' id
+  //                and points of the old Building / Ruin type, so existing
+  //                entries become Large Ruins unchanged.
   {
     id: 'terrain_scatter',
     name: 'Scatter / Objective',
@@ -407,7 +413,7 @@ export const BUILTIN_MODEL_TYPES = [
   },
   {
     id: 'terrain_barrier',
-    name: 'Barrier / Wall',
+    name: 'Barricade / Wall',
     builtIn: true,
     stages: [
       { id: 's1', name: 'Assembly',  points: 4, phase: 'assembly', skippable: false, threshold: 'table_ready' },
@@ -416,6 +422,20 @@ export const BUILTIN_MODEL_TYPES = [
       { id: 's4', name: 'Drybrush',  points: 4, phase: 'painting', skippable: false, threshold: null },
       { id: 's5', name: 'Wash',      points: 2, phase: 'painting', skippable: false, threshold: null },
       { id: 's6', name: 'Details',   points: 2, phase: 'painting', skippable: true,  threshold: 'painted' },
+      { id: 's7', name: 'Basing',    points: 2, phase: 'basing',   skippable: true,  threshold: 'finished' },
+    ]
+  },
+  {
+    id: 'terrain_machinery',
+    name: 'Machinery / Industrial',
+    builtIn: true,
+    stages: [
+      { id: 's1', name: 'Assembly',  points: 4, phase: 'assembly', skippable: false, threshold: 'table_ready' },
+      { id: 's2', name: 'Prime',     points: 2, phase: 'painting', skippable: false, threshold: null },
+      { id: 's3', name: 'Basecoat',  points: 4, phase: 'painting', skippable: false, threshold: null },
+      { id: 's4', name: 'Drybrush',  points: 3, phase: 'painting', skippable: false, threshold: null },
+      { id: 's5', name: 'Wash',      points: 2, phase: 'painting', skippable: false, threshold: null },
+      { id: 's6', name: 'Details',   points: 5, phase: 'painting', skippable: true,  threshold: 'painted' },
       { id: 's7', name: 'Basing',    points: 2, phase: 'basing',   skippable: true,  threshold: 'finished' },
     ]
   },
@@ -434,8 +454,22 @@ export const BUILTIN_MODEL_TYPES = [
     ]
   },
   {
+    id: 'terrain_ruin_small',
+    name: 'Small Ruin',
+    builtIn: true,
+    stages: [
+      { id: 's1', name: 'Assembly',  points: 6, phase: 'assembly', skippable: false, threshold: 'table_ready' },
+      { id: 's2', name: 'Prime',     points: 3, phase: 'painting', skippable: false, threshold: null },
+      { id: 's3', name: 'Basecoat',  points: 4, phase: 'painting', skippable: false, threshold: null },
+      { id: 's4', name: 'Drybrush',  points: 6, phase: 'painting', skippable: false, threshold: null },
+      { id: 's5', name: 'Wash',      points: 3, phase: 'painting', skippable: false, threshold: null },
+      { id: 's6', name: 'Details',   points: 3, phase: 'painting', skippable: true,  threshold: 'painted' },
+      { id: 's7', name: 'Basing',    points: 1, phase: 'basing',   skippable: true,  threshold: 'finished' },
+    ]
+  },
+  {
     id: 'terrain',
-    name: 'Building / Ruin',
+    name: 'Large Ruin / Building',
     builtIn: true,
     stages: [
       { id: 's1', name: 'Assembly',  points: 11, phase: 'assembly', skippable: false, threshold: 'table_ready' },
@@ -564,7 +598,7 @@ export const TYPE_GROUPS = {
   'Large':          ['monster', 'walker', 'behemoth'],
   'Characters':     ['character', 'character_horse', 'character_monster'],
   'Vehicles':       ['warmachine', 'vehicle', 'skimmer', 'large_vehicle', 'super_heavy_vehicle', 'large_skimmer', 'super_heavy_skimmer'],
-  'Terrain':        ['terrain_scatter', 'terrain_barrier', 'terrain_natural', 'terrain', 'terrain_fortification'],
+  'Terrain':        ['terrain_scatter', 'terrain_barrier', 'terrain_machinery', 'terrain_natural', 'terrain_ruin_small', 'terrain', 'terrain_fortification'],
 };
 
 export const MODEL_GROUP_ORDER = [...Object.keys(TYPE_GROUPS), 'Custom', 'Other'];
