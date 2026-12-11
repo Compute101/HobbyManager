@@ -8,7 +8,7 @@ Image-generation prompts for the Dashboard badges. Each prompt below is complete
 - **File name:** save each image as `img/badges/<badge-id>.png`, where the badge ID is given under each heading below.
 - **Colour:** make every badge full colour. Locked badges are greyed out by CSS (`grayscale` + low opacity), so no separate locked art is needed.
 - **Tiered sets:** Slayer of the Grey and Box Breaker share one layout per set and change the metal and scale per tier, so they read as levelling up. Generate a set in one sitting (same seed if your tool supports it) to keep them consistent.
-- **Wiring in:** the app still shows emoji icons. Once the images exist, the badge tiles need a small change to use them, falling back to the emoji when an image is missing.
+- **Wiring in:** the badge tiles load `img/badges/<badge-id>.png` automatically and fall back to the emoji when the image is missing, so adding art needs no code change.
 
 ## Contents
 
@@ -36,7 +36,7 @@ text, lettering, watermark, logo, photo, busy background, thin lines, tiny detai
 
 ## Milestones
 
-### 🩸 First Blood
+### 🩸 First Blood ✅
 
 Finish your very first model. · ID: `first_blood` · file: `img/badges/first_blood.png`
 
@@ -44,7 +44,7 @@ Finish your very first model. · ID: `first_blood` · file: `img/badges/first_bl
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a single paintbrush tip dripping one glossy drop of crimson paint, like a drop of blood, onto a grey unpainted miniature base, bronze rim.
 ```
 
-### 💯 Century Club
+### 💯 Century Club ✅
 
 Finish 100 models. · ID: `century_club` · file: `img/badges/century_club.png`
 
@@ -52,7 +52,7 @@ Finish 100 models. · ID: `century_club` · file: `img/badges/century_club.png`
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a phalanx of tiny painted soldier silhouettes marching in a ring around the medal edge, raised banner in the centre, silver rim, sense of a vast completed army.
 ```
 
-### ✨ Zero Shame
+### ✨ Zero Shame ✅
 
 Empty the Pile of Potential. · ID: `zero_shame` · file: `img/badges/zero_shame.png`
 
@@ -60,7 +60,7 @@ Empty the Pile of Potential. · ID: `zero_shame` · file: `img/badges/zero_shame
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: an empty plastic sprue frame glowing with holy golden light, cleared and triumphant, sparkles, white and gold enamel, sense of purity and relief.
 ```
 
-### 🩶 Sprue Slayer
+### 🩶 Sprue Slayer ✅
 
 Clear the Grey Brigade. · ID: `sprue_slayer` · file: `img/badges/sprue_slayer.png`
 
@@ -68,7 +68,7 @@ Clear the Grey Brigade. · ID: `sprue_slayer` · file: `img/badges/sprue_slayer.
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a hobby knife and clippers crossed like weapons over a defeated, broken grey sprue frame, steel rim, grim victorious mood.
 ```
 
-### 🌟 Epic Hero
+### 🌟 Epic Hero ✅
 
 Finish a model marked as an Epic Hero. · ID: `epic_hero` · file: `img/badges/epic_hero.png`
 
@@ -78,7 +78,7 @@ Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, h
 
 ## Bounties
 
-### 🎯 Bounty Hunter
+### 🎯 Bounty Hunter ✅
 
 Complete your first bounty. · ID: `bounty_hunter` · file: `img/badges/bounty_hunter.png`
 
@@ -86,7 +86,7 @@ Complete your first bounty. · ID: `bounty_hunter` · file: `img/badges/bounty_h
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a wanted poster pinned to a wooden board by a crossbow bolt, wax seal, leather and bronze rim, frontier mercenary feel.
 ```
 
-### 🏹 Veteran Bounty Hunter
+### 🏹 Veteran Bounty Hunter ✅
 
 Complete 5 bounties. · ID: `bounty_hunter_5` · file: `img/badges/bounty_hunter_5.png`
 
@@ -94,7 +94,7 @@ Complete 5 bounties. · ID: `bounty_hunter_5` · file: `img/badges/bounty_hunter
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a hooded hunter's longbow drawn with three bolts nocked, five notches carved into the medal rim, weathered silver, scarred battle-worn finish.
 ```
 
-### 🥇 Ancient Slain
+### 🥇 Ancient Slain ✅
 
 Complete a bounty on something a year or older. · ID: `ancient_slain` · file: `img/badges/ancient_slain.png`
 
@@ -104,7 +104,7 @@ Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, h
 
 ## Slayer of the Grey (hobby points)
 
-### 🗡️ Slayer of the Grey I
+### 🗡️ Slayer of the Grey I ✅
 
 Earn 10 hobby points. · ID: `slayer_grey_10` · file: `img/badges/slayer_grey_10.png`
 
@@ -112,7 +112,7 @@ Earn 10 hobby points. · ID: `slayer_grey_10` · file: `img/badges/slayer_grey_1
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a weapon cleaving through a cracked, dull grey stone shield, flakes of grey dust bursting outward and turning into vivid painted colour as they fly; a simple iron dagger, rough bronze medal rim, modest worn finish, small spray of colour flecks.
 ```
 
-### ⚔️ Slayer of the Grey II
+### ⚔️ Slayer of the Grey II ✅
 
 Earn 100 hobby points. · ID: `slayer_grey_100` · file: `img/badges/slayer_grey_100.png`
 
@@ -120,7 +120,7 @@ Earn 100 hobby points. · ID: `slayer_grey_100` · file: `img/badges/slayer_grey
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a weapon cleaving through a cracked, dull grey stone shield, flakes of grey dust bursting outward and turning into vivid painted colour as they fly; two crossed steel swords, polished silver rim with rivets, red enamel background, brighter burst of colour.
 ```
 
-### 🪓 Slayer of the Grey III
+### 🪓 Slayer of the Grey III ✅
 
 Earn 1,000 hobby points. · ID: `slayer_grey_1000` · file: `img/badges/slayer_grey_1000.png`
 
@@ -128,7 +128,7 @@ Earn 1,000 hobby points. · ID: `slayer_grey_1000` · file: `img/badges/slayer_g
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a weapon cleaving through a cracked, dull grey stone shield, flakes of grey dust bursting outward and turning into vivid painted colour as they fly; a great double-headed war axe with glowing runes, gold rim with laurel engraving, deep blue enamel, the grey shield shattering into a vivid rainbow of paint fragments.
 ```
 
-### 👑 Slayer of the Grey IV
+### 👑 Slayer of the Grey IV ✅
 
 Earn 10,000 hobby points. · ID: `slayer_grey_10000` · file: `img/badges/slayer_grey_10000.png`
 
@@ -138,7 +138,7 @@ Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, h
 
 ## Box Breaker (completed boxes)
 
-### 📦 Box Breaker I
+### 📦 Box Breaker I ✅
 
 Finish every model in a box. · ID: `box_breaker_1` · file: `img/badges/box_breaker_1.png`
 
@@ -146,7 +146,7 @@ Finish every model in a box. · ID: `box_breaker_1` · file: `img/badges/box_bre
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a cardboard model kit box with its lid torn open and its contents fully painted, bursting out of it; a single box, a few painted miniatures leaping out, bronze rim, warm torchlight.
 ```
 
-### 🗃️ Box Breaker II
+### 🗃️ Box Breaker II ✅
 
 Finish every model in 3 boxes. · ID: `box_breaker_3` · file: `img/badges/box_breaker_3.png`
 
@@ -154,7 +154,7 @@ Finish every model in 3 boxes. · ID: `box_breaker_3` · file: `img/badges/box_b
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a cardboard model kit box with its lid torn open and its contents fully painted, bursting out of it; a stack of three opened boxes with a painted warband marching out in formation, silver rim with rivets, green enamel.
 ```
 
-### 🏰 Box Breaker III
+### 🏰 Box Breaker III ✅
 
 Finish every model in 10 boxes. · ID: `box_breaker_10` · file: `img/badges/box_breaker_10.png`
 

@@ -314,6 +314,13 @@ function badgeProgress(b) {
   return `<div class="badge-tile-progress">${shown.toLocaleString()} / ${target.toLocaleString()}</div>`;
 }
 
+// Badge art lives at img/badges/<id>.png. If a badge has no image yet, the
+// <img> fails to load and is swapped for the emoji, so new art needs no code change.
+function badgeIcon(b) {
+  return `<img class="badge-tile-img" src="img/badges/${b.id}.png" alt="" loading="lazy"
+    onerror="this.replaceWith(document.createTextNode(this.dataset.emoji))" data-emoji="${escAttr(b.icon)}">`;
+}
+
 export function renderBadgesSection() {
   const earned = appData.badges || {};
   return `
@@ -323,8 +330,9 @@ export function renderBadgesSection() {
         ${BADGES.map(b => {
           const dateEarned = earned[b.id];
           return `
-            <div class="badge-tile ${dateEarned ? 'badge-tile-earned' : 'badge-tile-locked'}" title="${escAttr(b.desc)}">
-              <div class="badge-tile-icon">${b.icon}</div>
+            <div class="badge-tile ${dateEarned ? 'badge-tile-earned' : 'badge-tile-locked'}" title="${escAttr(b.desc)}"
+                 data-badge-id="${b.id}" role="button" tabindex="0" aria-label="View ${escAttr(b.name)} badge">
+              <div class="badge-tile-icon">${badgeIcon(b)}</div>
               <div class="badge-tile-name">${b.name}</div>
               ${dateEarned
                 ? `<div class="badge-tile-date">${formatDate(dateEarned, { day: 'numeric', month: 'short', year: 'numeric' })}</div>`
@@ -333,4 +341,45 @@ export function renderBadgesSection() {
         }).join('')}
       </div>
     </div>`;
+}
+
+// Clicking a badge opens it large, so the art can be seen properly.
+// Locked badges stay greyed out here too, so earning one still reveals its colour.
+function showBadgeDetail(b) {
+  const dateEarned = (appData.badges || {})[b.id];
+  let status;
+  if (dateEarned) {
+    status = `<div class="badge-detail-status badge-detail-earned">Earned ${formatDate(dateEarned, { day: 'numeric', month: 'long', year: 'numeric' })}</div>`;
+  } else if (b.progress) {
+    const { current, target } = b.progress();
+    const shown = Math.min(Math.floor(current), target);
+    status = `<div class="badge-detail-status">Locked · ${shown.toLocaleString()} / ${target.toLocaleString()}</div>
+      ${progressBar(Math.round(shown / target * 100))}`;
+  } else {
+    status = `<div class="badge-detail-status">Locked</div>`;
+  }
+  showModal({
+    title: `${b.icon} ${b.name}`,
+    content: `
+      <div class="badge-detail ${dateEarned ? '' : 'badge-detail-locked'}">
+        <div class="badge-detail-art">
+          <img src="img/badges/${b.id}.png" alt="${escAttr(b.name)} badge art"
+            onerror="this.replaceWith(Object.assign(document.createElement('span'), { className: 'badge-detail-emoji', textContent: this.dataset.emoji }))"
+            data-emoji="${escAttr(b.icon)}">
+        </div>
+        <p class="badge-detail-desc">${escAttr(b.desc)}</p>
+        ${status}
+      </div>`
+  });
+}
+
+export function wireBadgesSection(container) {
+  container.querySelectorAll('[data-badge-id]').forEach(tile => {
+    const b = BADGES.find(x => x.id === tile.dataset.badgeId);
+    if (!b) return;
+    tile.addEventListener('click', () => showBadgeDetail(b));
+    tile.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showBadgeDetail(b); }
+    });
+  });
 }

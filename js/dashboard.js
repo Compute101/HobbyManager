@@ -5,7 +5,7 @@ import { progressBar, toast, daysUntil, formatDate, localDateStr } from './ui.js
 import { renderCompositionPie, renderCompletionPie, renderBurndown, renderStageBar, renderListCompletionPie, pieModeToggleHtml, wirePieModeToggle, renderPileBurndown, pileBurndownStats, burndownWindowToggleHtml, wireBurndownWindowToggle, burndownWindowLabel, renderAcquisitionChart, acquisitionSummaryHtml, acquisitionToggleHtml, wireAcquisitionToggle, acquisitionStats, sessionPointsByMonth, monthLabel } from './charts.js';
 import { showModal, closeModal, createDateInput, getDateValue } from './ui.js';
 import { shareProgress } from './share.js';
-import { renderBountySection, wireBountySection, renderHallOfFameSection, renderBadgesSection } from './badges.js';
+import { renderBountySection, wireBountySection, renderHallOfFameSection, renderBadgesSection, wireBadgesSection } from './badges.js';
 
 export function renderDashboard() {
   const container = document.getElementById('dashboardView');
@@ -147,6 +147,7 @@ export function renderDashboard() {
 
   // Bounty Board buttons + modal
   wireBountySection(container, () => renderDashboard());
+  wireBadgesSection(container);
 
   // Pictogram figures: click/Enter/Space reveals model name + type
   wirePictoFigs(container);
