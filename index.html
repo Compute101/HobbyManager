@@ -1181,6 +1181,17 @@
     .badge-tile-progress { font-size: 0.7em; font-weight: 600; color: var(--text-muted); }
     .badge-tile-locked { opacity: 0.45; filter: grayscale(1); }
     .badge-tile-earned { border-color: var(--accent); }
+    .badge-tile { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+    .badge-tile:hover, .badge-tile:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,0.35); outline: none; }
+    .badge-tile:focus-visible { border-color: var(--accent); }
+    .badge-detail { text-align: center; }
+    .badge-detail-art { display: flex; justify-content: center; margin: 0.25em 0 0.75em; }
+    .badge-detail-art img { width: min(256px, 70vw); height: auto; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.5)); }
+    .badge-detail-emoji { font-size: 6em; line-height: 1.2; }
+    .badge-detail-locked .badge-detail-art { filter: grayscale(1); opacity: 0.5; }
+    .badge-detail-desc { margin: 0 0 0.6em; color: var(--text-muted); }
+    .badge-detail-status { font-weight: 600; margin-bottom: 0.5em; }
+    .badge-detail-earned { color: var(--accent); }
 
     /* Ledger tab: a dense transaction record, grouped by month */
     .ledger-month-group { margin-bottom: 1em; }
