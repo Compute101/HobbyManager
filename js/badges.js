@@ -314,6 +314,13 @@ function badgeProgress(b) {
   return `<div class="badge-tile-progress">${shown.toLocaleString()} / ${target.toLocaleString()}</div>`;
 }
 
+// Badge art lives at img/badges/<id>.png. If a badge has no image yet, the
+// <img> fails to load and is swapped for the emoji, so new art needs no code change.
+function badgeIcon(b) {
+  return `<img class="badge-tile-img" src="img/badges/${b.id}.png" alt="" loading="lazy"
+    onerror="this.replaceWith(document.createTextNode(this.dataset.emoji))" data-emoji="${escAttr(b.icon)}">`;
+}
+
 export function renderBadgesSection() {
   const earned = appData.badges || {};
   return `
@@ -324,7 +331,7 @@ export function renderBadgesSection() {
           const dateEarned = earned[b.id];
           return `
             <div class="badge-tile ${dateEarned ? 'badge-tile-earned' : 'badge-tile-locked'}" title="${escAttr(b.desc)}">
-              <div class="badge-tile-icon">${b.icon}</div>
+              <div class="badge-tile-icon">${badgeIcon(b)}</div>
               <div class="badge-tile-name">${b.name}</div>
               ${dateEarned
                 ? `<div class="badge-tile-date">${formatDate(dateEarned, { day: 'numeric', month: 'short', year: 'numeric' })}</div>`

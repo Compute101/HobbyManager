@@ -8,7 +8,7 @@ Image-generation prompts for the Dashboard badges. Each prompt below is complete
 - **File name:** save each image as `img/badges/<badge-id>.png`, where the badge ID is given under each heading below.
 - **Colour:** make every badge full colour. Locked badges are greyed out by CSS (`grayscale` + low opacity), so no separate locked art is needed.
 - **Tiered sets:** Slayer of the Grey and Box Breaker share one layout per set and change the metal and scale per tier, so they read as levelling up. Generate a set in one sitting (same seed if your tool supports it) to keep them consistent.
-- **Wiring in:** the app still shows emoji icons. Once the images exist, the badge tiles need a small change to use them, falling back to the emoji when an image is missing.
+- **Wiring in:** the badge tiles load `img/badges/<badge-id>.png` automatically and fall back to the emoji when the image is missing, so adding art needs no code change.
 
 ## Contents
 
@@ -36,7 +36,7 @@ text, lettering, watermark, logo, photo, busy background, thin lines, tiny detai
 
 ## Milestones
 
-### 🩸 First Blood
+### 🩸 First Blood ✅
 
 Finish your very first model. · ID: `first_blood` · file: `img/badges/first_blood.png`
 
