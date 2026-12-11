@@ -104,7 +104,7 @@ Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, h
 
 ## Slayer of the Grey (hobby points)
 
-### 🗡️ Slayer of the Grey I
+### 🗡️ Slayer of the Grey I ✅
 
 Earn 10 hobby points. · ID: `slayer_grey_10` · file: `img/badges/slayer_grey_10.png`
 
