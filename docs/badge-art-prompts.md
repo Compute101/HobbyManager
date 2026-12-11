@@ -68,7 +68,7 @@ Clear the Grey Brigade. · ID: `sprue_slayer` · file: `img/badges/sprue_slayer.
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a hobby knife and clippers crossed like weapons over a defeated, broken grey sprue frame, steel rim, grim victorious mood.
 ```
 
-### 🌟 Epic Hero
+### 🌟 Epic Hero ✅
 
 Finish a model marked as an Epic Hero. · ID: `epic_hero` · file: `img/badges/epic_hero.png`
 
