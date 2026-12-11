@@ -60,7 +60,7 @@ Empty the Pile of Potential. · ID: `zero_shame` · file: `img/badges/zero_shame
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: an empty plastic sprue frame glowing with holy golden light, cleared and triumphant, sparkles, white and gold enamel, sense of purity and relief.
 ```
 
-### 🩶 Sprue Slayer
+### 🩶 Sprue Slayer ✅
 
 Clear the Grey Brigade. · ID: `sprue_slayer` · file: `img/badges/sprue_slayer.png`
 
