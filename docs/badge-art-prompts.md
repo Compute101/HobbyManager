@@ -138,7 +138,7 @@ Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, h
 
 ## Box Breaker (completed boxes)
 
-### 📦 Box Breaker I
+### 📦 Box Breaker I ✅
 
 Finish every model in a box. · ID: `box_breaker_1` · file: `img/badges/box_breaker_1.png`
 
