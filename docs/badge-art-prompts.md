@@ -86,7 +86,7 @@ Complete your first bounty. · ID: `bounty_hunter` · file: `img/badges/bounty_h
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a wanted poster pinned to a wooden board by a crossbow bolt, wax seal, leather and bronze rim, frontier mercenary feel.
 ```
 
-### 🏹 Veteran Bounty Hunter
+### 🏹 Veteran Bounty Hunter ✅
 
 Complete 5 bounties. · ID: `bounty_hunter_5` · file: `img/badges/bounty_hunter_5.png`
 
