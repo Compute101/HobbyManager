@@ -146,7 +146,7 @@ Finish every model in a box. · ID: `box_breaker_1` · file: `img/badges/box_bre
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a cardboard model kit box with its lid torn open and its contents fully painted, bursting out of it; a single box, a few painted miniatures leaping out, bronze rim, warm torchlight.
 ```
 
-### 🗃️ Box Breaker II
+### 🗃️ Box Breaker II ✅
 
 Finish every model in 3 boxes. · ID: `box_breaker_3` · file: `img/badges/box_breaker_3.png`
 
