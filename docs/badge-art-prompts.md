@@ -52,7 +52,7 @@ Finish 100 models. · ID: `century_club` · file: `img/badges/century_club.png`
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a phalanx of tiny painted soldier silhouettes marching in a ring around the medal edge, raised banner in the centre, silver rim, sense of a vast completed army.
 ```
 
-### ✨ Zero Shame
+### ✨ Zero Shame ✅
 
 Empty the Pile of Potential. · ID: `zero_shame` · file: `img/badges/zero_shame.png`
 
