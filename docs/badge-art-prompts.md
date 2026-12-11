@@ -94,7 +94,7 @@ Complete 5 bounties. · ID: `bounty_hunter_5` · file: `img/badges/bounty_hunter
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a hooded hunter's longbow drawn with three bolts nocked, five notches carved into the medal rim, weathered silver, scarred battle-worn finish.
 ```
 
-### 🥇 Ancient Slain
+### 🥇 Ancient Slain ✅
 
 Complete a bounty on something a year or older. · ID: `ancient_slain` · file: `img/badges/ancient_slain.png`
 
