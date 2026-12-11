@@ -112,7 +112,7 @@ Earn 10 hobby points. · ID: `slayer_grey_10` · file: `img/badges/slayer_grey_1
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a weapon cleaving through a cracked, dull grey stone shield, flakes of grey dust bursting outward and turning into vivid painted colour as they fly; a simple iron dagger, rough bronze medal rim, modest worn finish, small spray of colour flecks.
 ```
 
-### ⚔️ Slayer of the Grey II
+### ⚔️ Slayer of the Grey II ✅
 
 Earn 100 hobby points. · ID: `slayer_grey_100` · file: `img/badges/slayer_grey_100.png`
 
