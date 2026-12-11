@@ -78,7 +78,7 @@ Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, h
 
 ## Bounties
 
-### 🎯 Bounty Hunter
+### 🎯 Bounty Hunter ✅
 
 Complete your first bounty. · ID: `bounty_hunter` · file: `img/badges/bounty_hunter.png`
 
