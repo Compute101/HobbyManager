@@ -44,7 +44,7 @@ Finish your very first model. · ID: `first_blood` · file: `img/badges/first_bl
 Circular heraldic medal badge icon, dark fantasy tabletop wargaming aesthetic, hand-painted miniature style, bold clean silhouette readable at small size, thick dark outer rim, rich metallic and enamel materials, dramatic rim lighting, centered, symmetrical, square 1:1 composition, transparent background, no text, no letters, no numbers, game achievement icon. Subject: a single paintbrush tip dripping one glossy drop of crimson paint, like a drop of blood, onto a grey unpainted miniature base, bronze rim.
 ```
 
-### 💯 Century Club
+### 💯 Century Club ✅
 
 Finish 100 models. · ID: `century_club` · file: `img/badges/century_club.png`
 
